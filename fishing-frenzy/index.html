@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fishing Frenzy Digital Game</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f4f8; display: flex; justify-content: center; padding: 20px; }
+        .game-card { background: white; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); padding: 25px; width: 100%; max-width: 450px; text-align: center; }
+        .stat-container { display: flex; gap: 15px; margin-bottom: 20px; }
+        .stat-box { flex: 1; background: #e1f5fe; padding: 15px; border-radius: 10px; font-weight: bold; color: #0277bd; border: 1px solid #b3e5fc; }
+        .dice-area { font-size: 60px; margin: 10px 0; min-height: 80px; }
+        .controls button { background: #0288d1; color: white; border: none; padding: 14px; border-radius: 8px; width: 100%; margin: 6px 0; font-size: 16px; cursor: pointer; transition: 0.3s; }
+        .controls button:hover { background: #01579b; }
+        .controls button:disabled { background: #cfd8dc; color: #90a4ae; cursor: not-allowed; }
+        .game-log { background: #f9fbe7; border: 1px solid #dce775; border-radius: 8px; height: 160px; overflow-y: auto; margin-top: 20px; padding: 12px; text-align: left; font-size: 14px; line-height: 1.5; }
+        .reset-btn { background: #455a64 !important; margin-top: 15px !important; }
+    </style>
+</head>
+<body>
+
+<div class="game-card">
+    <h1 style="color:#01579b; margin-top:0;">Fishing Frenzy</h1>
+    
+    <div class="stat-container">
+        <div class="stat-box">Fish: <span id="display-fish">10</span></div>
+        <div class="stat-box">Capacity: <span id="display-cap">20</span></div>
+    </div>
+
+    <div class="dice-area" id="display-dice">🎲</div>
+    
+    <div class="controls">
+        <button id="btn-roll">1. Roll for Environment</button>
+        <button id="btn-event" disabled>2. Draw Event Card</button>
+        <button id="btn-cap" disabled>3. Check Carrying Capacity</button>
+    </div>
+
+    <div class="game-log" id="log-box">
+        <div><strong>Log:</strong> Game started with 10 fish.</div>
+    </div>
+
+    <button class="reset-btn" id="btn-reset">Reset Game</button>
+</div>
+
+<script>
+    // Initialize Game State
+    let fishCount = 10;
+    let capacity = 20;
+
+    // Grab Elements
+    const fishDisp = document.getElementById('display-fish');
+    const capDisp = document.getElementById('display-cap');
+    const diceDisp = document.getElementById('display-dice');
+    const logBox = document.getElementById('log-box');
+    
+    const btnRoll = document.getElementById('btn-roll');
+    const btnEvent = document.getElementById('btn-event');
+    const btnCap = document.getElementById('btn-cap');
+    const btnReset = document.getElementById('btn-reset');
+
+    function updateLog(text) {
+        const entry = document.createElement('div');
+        entry.innerHTML = `> ${text}`;
+        logBox.prepend(entry);
+    }
+
+    // Step 1: Roll for Environment
+    btnRoll.addEventListener('click', () => {
+        const roll = Math.floor(Math.random() * 6) + 1;
+        const faces = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+        diceDisp.textContent = faces[roll];
+
+        let change = 0;
+        let desc = "";
+
+        // Source 4 Logic
+        if (roll === 1) { change = -2; desc = "Awful! Lose 2 fish."; }
+        else if (roll === 2) { change = -1; desc = "Poor. Lose 1 fish."; }
+        else if (roll === 3 || roll === 4) { change = 0; desc = "Average. No change."; }
+        else if (roll === 5) { change = 1; desc = "Good. Add 1 fish."; }
+        else if (roll === 6) { change = 2; desc = "Great! Add 2 fish."; }
+
+        fishCount = Math.max(0, fishCount + change);
+        fishDisp.textContent = fishCount;
+        updateLog(`Rolled ${roll}: ${desc}`);
+
+        btnRoll.disabled = true;
+        btnEvent.disabled = false;
+    });
+
+    // Step 2: Draw Event Card
+    btnEvent.addEventListener('click', () => {
+        const events = [
+            { msg: "Heavy Rain! Capacity increases by 4.", f: 0, c: 4 },
+            { msg: "Heatwave. Capacity decreases by 4.", f: 0, c: -4 },
+            { msg: "Spawning Season! Add 3 fish.", f: 3, c: 0 },
+            { msg: "Predator invasion! Lose 3 fish.", f: -3, c: 0 }
+        ];
+        const card = events[Math.floor(Math.random() * events.length)];
+        
+        fishCount = Math.max(0, fishCount + card.f);
+        capacity = Math.max(5, capacity + card.c);
+        
+        fishDisp.textContent = fishCount;
+        capDisp.textContent = capacity;
+        updateLog(`Event: ${card.msg}`);
+
+        btnEvent.disabled = true;
+        btnCap.disabled = false;
+    });
+
+    // Step 3: Check Carrying Capacity
+    btnCap.addEventListener('click', () => {
+        updateLog(`Checking capacity (${capacity})...`);
+        
+        // Source 8 & 9 Logic
+        if (fishCount > capacity) {
+            let excess = fishCount - capacity;
+            let penalty = 0;
+            
+            // Only apply additional penalty if more than 1 fish over
+            if (excess > 1) {
+                penalty = Math.floor(excess / 2);
+            }
+            
+            let totalRemoved = excess + penalty;
+            updateLog(`<strong>Overshoot!</strong> Removed ${excess} excess + ${penalty} penalty.`);
+            fishCount -= totalRemoved;
+        } else {
+            updateLog("Safe! Population is within capacity.");
+        }
+
+        fishDisp.textContent = fishCount;
+        updateLog(`<strong>End of Season. Total: ${fishCount}</strong>`);
+        updateLog("---");
+
+        btnCap.disabled = true;
+        btnRoll.disabled = false;
+    });
+
+    // Reset
+    btnReset.addEventListener('click', () => {
+        location.reload();
+    });
+</script>
+
+</body>
+</html>
